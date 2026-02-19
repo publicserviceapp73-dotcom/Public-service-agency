@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Public Services Agency</title>
+    
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-firestore.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-storage.js"></script>
+
+    <style>
+        :root { --blue: #003366; --gold: #D4AF37; --white: #ffffff; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; margin: 0; background: #f4f4f4; }
+        header { background: var(--blue); color: var(--gold); text-align: center; padding: 20px; border-bottom: 4px solid var(--gold); }
+        
+        /* Category Grid */
+        .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 20px; padding: 20px; }
+        .card { background: var(--white); border-radius: 10px; overflow: hidden; box-shadow: 0 4px 8px rgba(0,0,0,0.1); cursor: pointer; transition: 0.3s; text-align: center; border: 1px solid #ddd; }
+        .card:hover { transform: translateY(-5px); border-color: var(--gold); }
+        .card img { width: 100%; height: 180px; object-fit: cover; }
+        .card h3 { padding: 15px; margin: 0; color: var(--blue); }
+
+        /* Chat UI */
+        #chat-section { position: fixed; bottom: 20px; right: 20px; width: 300px; background: white; border: 2px solid var(--blue); border-radius: 10px; display: none; flex-direction: column; z-index: 1000; }
+        #messages { height: 300px; overflow-y: auto; padding: 10px; display: flex; flex-direction: column; }
+        .msg { margin: 5px; padding: 8px; border-radius: 5px; max-width: 80%; position: relative; }
+        .sent { align-self: flex-end; background: #dcf8c6; }
+        .received { align-self: flex-start; background: #eee; }
+        .tick { font-size: 10px; color: #555; margin-left: 5px; }
+        .blue-tick { color: #34B7F1; }
+
+        /* Form Modal */
+        .modal { display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.7); z-index: 2000; }
+        .modal-content { background: white; width: 90%; max-width: 400px; margin: 100px auto; padding: 20px; border-radius: 10px; }
+        input, button { width: 100%; margin: 10px 0; padding: 10px; box-sizing: border-box; }
+        button { background: var(--blue); color: var(--gold); font-weight: bold; border: none; cursor: pointer; }
+
+        /* Admin Panel */
+        #admin-panel { display: none; padding: 20px; background: white; margin: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.2); }
+        .lead-item { border-bottom: 1px solid #ccc; padding: 10px; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>PUBLIC SERVICES AGENCY</h1>
+    <p>লাইসেন্স: WB-10-0196452 | কল: 9609546435</p>
+    <button onclick="loginAdmin()" style="width: auto; padding: 5px 15px;">Admin Login</button>
+</header>
+
+<div class="container" id="category-list">
+    <div class="card" onclick="selectCategory('রুম ভাড়া (Room Rent)')">
+        <img src="https://img.freepik.com/free-photo/luxury-bedroom-suite-resort-high-rise-hotel-with-working-table_1150-11213.jpg" alt="Room Rent">
+        <h3>রুম ভাড়া / ফ্ল্যাট ভাড়া</h3>
+    </div>
+    <div class="card" onclick="selectCategory('ফ্ল্যাট বিক্রি (Flat Sale)')">
+        <img src="https://img.freepik.com/free-photo/modern-residential-district-with-luxury-apartments-modern-architecture-design_1268-14864.jpg" alt="Flat Sale">
+        <h3>ফ্ল্যাট / সম্পত্তি বিক্রি</h3>
+    </div>
+    <div class="card" onclick="selectCategory('চাকরি (Job Placement)')">
+        <img src="https://img.freepik.com/free-photo/we-are-hiring-digital-collage_23-2148873270.jpg" alt="Jobs">
+        <h3>চাকরি-বাকরি (Job)</h3>
+    </div>
+    <div class="card" onclick="selectCategory('গাড়ি কেনাবেচা (Car Buy/Sell)')">
+        <img src="https://img.freepik.com/free-photo/luxurious-car-parked-highway-with-illuminated-headlight-sunset_181624-60607.jpg" alt="Car">
+        <h3>গাড়ি কেনাবেচা</h3>
+    </div>
+    <div class="card" onclick="selectCategory('পুরানো জিনিস (Old Goods)')">
+        <img src="https://img.freepik.com/free-photo/garage-sale-concept-with-items_23-2148892994.jpg" alt="Old Goods">
+        <h3>পুরানো জিনিস কেনাবেচা</h3>
+    </div>
+</div>
+
+<div id="leadModal" class="modal">
+    <div class="modal-content">
+        <h2 id="selectedCat">Details</h2>
+        <input type="text" id="userName" placeholder="আপনার নাম">
+        <input type="text" id="userPhone" placeholder="ফোন নাম্বার">
+        <input type="text" id="userAddr" placeholder="ঠিকানা">
+        <p id="locStatus" style="font-size: 12px; color: red;">লোকেশন নেওয়া হচ্ছে...</p>
+        <button onclick="submitLead()">সাবমিট করুন</button>
+        <button onclick="closeModal()" style="background: #999;">বন্ধ করুন</button>
+    </div>
+</div>
+
+<div id="chat-section">
+    <div style="background: var(--blue); color: white; padding: 10px; display: flex; justify-content: space-between;">
+        <span>Chat with Admin</span>
+        <button onclick="document.getElementById('chat-section').style.display='none'" style="width: auto; margin: 0; padding: 0 5px;">X</button>
+    </div>
+    <div id="messages"></div>
+    <div style="padding: 10px; border-top: 1px solid #ddd;">
+        <input type="file" id="imgUpload" style="font-size: 10px;">
+        <input type="text" id="chatInput" placeholder="লিখুন...">
+        <button onclick="sendMsg()">পাঠান</button>
+    </div>
+</div>
+
+<div id="admin-panel">
+    <h2>Admin Dashboard (Leads)</h2>
+    <div id="leads-list"></div>
+    <button onclick="location.reload()">Logout</button>
+</div>
+
+<script>
+// Firebase Config
+const firebaseConfig = {
+  apiKey: "AIzaSyBzPB54UFETqwp44RLLG7OCieuBrcLrED8",
+  authDomain: "business-mart-ce95b.firebaseapp.com",
+  databaseURL: "https://business-mart-ce95b-default-rtdb.firebaseio.com",
+  projectId: "business-mart-ce95b",
+  storageBucket: "business-mart-ce95b.firebasestorage.app",
+  messagingSenderId: "170861890839",
+  appId: "1:170861890839:web:0c08c0c7eff0866f533b52",
+  measurementId: "G-R85X333BEJ"
+};
+
+firebase.initializeApp(firebaseConfig);
+const db = firebase.firestore();
+const rtdb = firebase.database();
+const storage = firebase.storage();
+
+let userLocation = "Unknown";
+let currentCat = "";
+let isAdmin = false;
+
+// Get User Location
+if (navigator.geolocation) {
+    navigator.geolocation.getCurrentPosition(pos => {
+        userLocation = `Lat: ${pos.coords.latitude}, Log: ${pos.coords.longitude}`;
+        document.getElementById('locStatus').innerText = "লোকেশন পাওয়া গেছে ✓";
+        document.getElementById('locStatus').style.color = "green";
+    });
+}
+
+function selectCategory(cat) {
+    currentCat = cat;
+    document.getElementById('selectedCat').innerText = cat;
+    document.getElementById('leadModal').style.display = 'block';
+}
+
+function closeModal() { document.getElementById('leadModal').style.display = 'none'; }
+
+function submitLead() {
+    const data = {
+        name: document.getElementById('userName').value,
+        phone: document.getElementById('userPhone').value,
+        address: document.getElementById('userAddr').value,
+        category: currentCat,
+        location: userLocation,
+        time: new Date().toLocaleString()
+    };
+    db.collection("Leads").add(data).then(() => {
+        alert("ধন্যবাদ! আপনার তথ্য সেভ হয়েছে।");
+        closeModal();
+        document.getElementById('chat-section').style.display = 'flex';
+    });
+}
+
+function loginAdmin() {
+    const pass = prompt("অ্যাডমিন পাসওয়ার্ড দিন:");
+    if (pass === "787648255") {
+        isAdmin = true;
+        document.getElementById('category-list').style.display = 'none';
+        document.getElementById('admin-panel').style.display = 'block';
+        loadLeads();
+    } else { alert("ভুল পাসওয়ার্ড!"); }
+}
+
+function loadLeads() {
+    db.collection("Leads").orderBy("time", "desc").onSnapshot(snap => {
+        const list = document.getElementById('leads-list');
+        list.innerHTML = "";
+        snap.forEach(doc => {
+            const d = doc.data();
+            list.innerHTML += `<div class="lead-item">
+                <span><b>${d.category}</b>: ${d.name} (${d.phone}) <br> <small>Loc: ${d.location}</small></span>
+                <button onclick="deleteLead('${doc.id}')" style="width: auto; background: red;">Delete</button>
+            </div>`;
+        });
+    });
+}
+
+function deleteLead(id) { if(confirm("মুছে ফেলতে চান?")) db.collection("Leads").doc(id).delete(); }
+
+// Chat Logic
+function sendMsg() {
+    const text = document.getElementById('chatInput').value;
+    const file = document.getElementById('imgUpload').files[0];
+    const sender = isAdmin ? "Admin" : "Customer";
+
+    if (file) {
+        const ref = storage.ref(`chats/${Date.now()}_${file.name}`);
+        ref.put(file).then(s => s.ref.getDownloadURL().then(url => pushToDB(text, url, sender)));
+    } else if (text) {
+        pushToDB(text, null, sender);
+    }
+}
+
+function pushToDB(txt, url, sender) {
+    rtdb.ref('messages').push({
+        sender: sender,
+        text: txt || "",
+        image: url || "",
+        seen: false,
+        time: Date.now()
+    });
+    document.getElementById('chatInput').value = "";
+    document.getElementById('imgUpload').value = "";
+}
+
+rtdb.ref('messages').on('value', snap => {
+    const box = document.getElementById('messages');
+    box.innerHTML = "";
+    snap.forEach(m => {
+        const msg = m.val();
+        const isMe = (isAdmin && msg.sender === "Admin") || (!isAdmin && msg.sender === "Customer");
+        const tickClass = msg.seen ? "blue-tick" : "";
+        
+        // Mark as seen if admin reads customer msg
+        if (isAdmin && msg.sender === "Customer" && !msg.seen) {
+            rtdb.ref('messages/' + m.key).update({seen: true});
+        }
+
+        box.innerHTML += `<div class="msg ${isMe ? 'sent' : 'received'}">
+            ${msg.text} ${msg.image ? `<br><img src="${msg.image}" width="150">` : ""}
+            <span class="tick ${tickClass}">✓✓</span>
+        </div>`;
+    });
+    box.scrollTop = box.scrollHeight;
+});
+</script>
+</body>
+</html>
